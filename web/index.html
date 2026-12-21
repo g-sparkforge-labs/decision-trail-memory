@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Trail · Show your work</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1da;
+    --accent: #3b5bdb; --flag: #c92a2a; --flag-bg: #fff0f0; --note: #b7791f; --note-bg: #fff8e6;
+    --pass: #2b8a3e; --pass-bg: #ebfbee; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  .badge { margin-left: auto; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #edf2ff; color: var(--accent); }
+  main { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 56px); }
+  aside { border-right: 1px solid var(--line); padding: 16px; background: var(--panel); }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  .item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: none; font: inherit; cursor: pointer; color: inherit; }
+  .item:hover { background: var(--bg); }
+  .item.active { border-color: var(--accent); background: #f3f6ff; }
+  .item small { color: var(--muted); display: block; font-size: 12px; }
+  .chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .04em; margin-left: auto; }
+  .chip.flag { background: var(--flag-bg); color: var(--flag); }
+  .chip.note { background: var(--note-bg); color: var(--note); }
+  .chip.pass { background: var(--pass-bg); color: var(--pass); }
+  section { padding: 28px 36px; max-width: 920px; }
+  .empty { color: var(--muted); margin-top: 80px; text-align: center; }
+  .q { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: none; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; margin-left: 8px; }
+  button:disabled { opacity: .5; cursor: progress; }
+  .answer { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .answer .lead { font-size: 19px; line-height: 1.45; margin: 0 0 10px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .timer { font-family: var(--mono); color: var(--pass); font-weight: 600; }
+  .chain { margin: 26px 0 0; padding: 0; list-style: none; position: relative; }
+  .chain::before { content: ""; position: absolute; left: 15px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+  .chain li { position: relative; padding: 0 0 18px 46px; }
+  .dot { position: absolute; left: 4px; top: 2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+  .dot.scribe { background: #7048e8; } .dot.memory { background: #0c8599; } .dot.guard { background: var(--accent); } .dot.act { background: var(--flag); }
+  .who { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .what { font-weight: 600; }
+  .quote { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid #7048e8; background: #f8f6ff; border-radius: 0 6px 6px 0; font-style: italic; }
+  .calls { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .replay { margin-top: 18px; padding: 12px 16px; border-radius: 10px; font-weight: 600; }
+  .replay.same { background: var(--pass-bg); color: var(--pass); }
+  .replay.changed { background: var(--note-bg); color: var(--note); }
+  details { margin-top: 22px; }
+  summary { cursor: pointer; color: var(--muted); }
+  pre { font-family: var(--mono); font-size: 12px; background: #1e1e1c; color: #eaeae5; padding: 14px; border-radius: 10px; overflow: auto; max-height: 420px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Decision Trail <span>· show your work</span></h1>
+  <div class="badge" id="backend">connecting…</div>
+</header>
+<main>
+  <aside>
+    <h2>Tickets the Guard checked</h2>
+    <div id="tickets"></div>
+    <h2>Notes the Scribe read</h2>
+    <div id="notes"></div>
+  </aside>
+  <section id="view"><p class="empty">Pick a ticket on the left and ask why the Guard did what it did.</p></section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const api = async (path) => { const r = await fetch('/api/' + path); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+const label = { flag: 'flagged', note: 'noted', pass: 'passed' };
+let state = { runs: [], current: null };
+
+async function load() {
+  const data = await api('runs');
+  state.runs = data.runs;
+  $('#backend').textContent = data.backend === 'meko' ? `Meko · datapack ${data.datapack}` : 'Local stand-in (no Meko key)';
+  const latest = {};
+  for (const r of data.runs.filter((r) => r.agent === 'guard')) latest[r.subject] = r;
+  $('#tickets').innerHTML = Object.values(latest).map((r) => `
+    <button class="item ${state.current === r.subject ? 'active' : ''}" data-key="${esc(r.subject)}">
+      <div><strong>${esc(r.subject)}</strong><small>${esc(r.output?.decisionId || 'no decision')}</small></div>
+      <span class="chip ${r.output?.verdict}">${label[r.output?.verdict] || '…'}</span>
+    </button>`).join('') || '<p class="meta">No Guard runs yet.</p>';
+  $('#notes').innerHTML = data.runs.filter((r) => r.agent === 'scribe').map((r) => `
+    <div class="item"><div><strong>${esc(r.subject)}</strong><small>${esc(r.summary)}</small></div></div>`).join('');
+  document.querySelectorAll('[data-key]').forEach((b) => (b.onclick = () => select(b.dataset.key)));
+}
+
+function select(key) {
+  state.current = key;
+  load();
+  const run = [...state.runs].reverse().find((r) => r.agent === 'guard' && r.subject === key);
+  const verb = { flag: 'flag', note: 'add a note to', pass: 'pass' }[run?.output?.verdict] || 'act on';
+  $('#view').innerHTML = `
+    <p class="q">Why did the Guard ${verb} ${esc(key)}?</p>
+    <p class="sub">The Auditor agent follows the trail stored in Meko: run record → Guard trace → the decision in shared memory → the exact line in the meeting notes.</p>
+    <button class="primary" id="ask">Ask the Auditor</button>
+    <button class="ghost" id="replay">Replay this decision</button>
+    <div id="replayOut"></div>
+    <div id="out"></div>`;
+  $('#ask').onclick = () => ask(key);
+  $('#replay').onclick = () => doReplay(run.runId);
+}
+
+async function ask(key) {
+  $('#ask').disabled = true;
+  try {
+    const a = await api('why/' + encodeURIComponent(key));
+    const [lead] = a.answer.split('\n');
+    const g = a.guard;
+    const steps = [];
+    const cited = Object.values(a.decisions || {}).filter((d) => d.decisionId === g.output?.decisionId);
+    const others = Object.values(a.decisions || {}).filter((d) => d.decisionId !== g.output?.decisionId);
+    for (const d of cited) {
+      steps.push(`<li><span class="dot scribe">S</span><div class="who">Scribe · ${esc(d.source?.doc)} · line ${esc(d.source?.line)}</div>
+        <div class="what">Saved ${esc(d.decisionId)} from the meeting notes${d.owner ? ` (owner ${esc(d.owner)})` : ''}</div>
+        <div class="quote">“${esc(d.source?.quote)}”</div></li>`);
+      steps.push(`<li><span class="dot memory">M</span><div class="who">Meko shared memory · ${esc(d.memoryId)}</div>
+        <div class="what">${esc(d.decisionId)}: ${esc(d.statement)}</div>
+        <div class="meta">Rejected: ${esc((d.rejected || []).join(', ') || 'nothing')} · Reason: ${esc(d.rationale || '—')} · Today: ${esc(d.currentStatus || 'unknown')}</div></li>`);
+    }
+    if (others.length) steps.push(`<li><span class="dot memory">M</span><div class="who">Also returned by Meko</div><div class="meta">${others.map((d) => `${esc(d.decisionId)}: ${esc(d.statement)}`).join('<br>')}</div></li>`);
+    for (const s of g.steps) {
+      steps.push(`<li><span class="dot ${s.name === 'act' ? 'act' : 'guard'}">G</span><div class="who">Guard · ${esc(s.name)}</div>
+        <div class="what">${esc(s.why)}</div><div>${esc(s.note)}</div>
+        ${s.mekoCalls?.length ? `<div class="calls">Meko: ${esc([...new Set(s.mekoCalls)].join(', '))}</div>` : ''}</li>`);
+    }
+    $('#out').innerHTML = `
+      <div class="answer"><p class="lead">${esc(lead)}</p>
+        <div class="meta">Answered in <span class="timer">${(a.ms / 1000).toFixed(2)} s</span> · ${a.mekoCalls} Meko calls · Guard run ${esc(a.guardRunId)} · Auditor run ${esc(a.auditorRunId)}</div></div>
+      <ul class="chain">${steps.join('')}</ul>
+      <details><summary>Full Auditor answer</summary><pre>${esc(a.answer)}</pre></details>
+      <details><summary>Raw Guard trace (Meko artifact ${esc((a.guardTrace || '').slice(0, 12))}…)</summary><pre>${esc(JSON.stringify(g, null, 2))}</pre></details>`;
+  } catch (e) {
+    $('#out').innerHTML = `<p class="meta">Error: ${esc(e.message)}</p>`;
+  } finally {
+    $('#ask').disabled = false;
+  }
+}
+
+async function doReplay(runId) {
+  $('#replay').disabled = true;
+  try {
+    const r = await api('replay/' + encodeURIComponent(runId));
+    $('#replayOut').innerHTML = `<div class="replay ${r.same ? 'same' : 'changed'}">${esc(r.summary)}</div>`;
+    load();
+  } catch (e) {
+    $('#replayOut').innerHTML = `<p class="meta">Error: ${esc(e.message)}</p>`;
+  } finally {
+    $('#replay').disabled = false;
+  }
+}
+
+load();
+</script>
+</body>
+</html>

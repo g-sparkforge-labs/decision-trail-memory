@@ -1,0 +1,1 @@
+{ "key": "ORB-8", "summary": "Migrate the sync service to MongoDB", "description": "Postgres migrations slow us down. Let's move the sync service storage to MongoDB so the schema can change faster." }

@@ -1,0 +1,19 @@
+{
+  "name": "decision-trail-memory",
+  "version": "1.0.0",
+  "description": "Three agents share one Meko datapack so anyone can answer 'why did the agent do that?'",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "sh demo/run-demo.sh",
+    "start": "node src/server.js",
+    "reset": "node scripts/reset.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3"
+  },
+  "type": "module"
+}

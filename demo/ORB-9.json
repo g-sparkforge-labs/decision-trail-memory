@@ -1,0 +1,1 @@
+{ "key": "ORB-9", "summary": "Add retry with backoff to the sync service client", "description": "Mobile clients hammer the sync service after reconnect. Add exponential backoff." }
